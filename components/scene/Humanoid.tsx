@@ -9,9 +9,9 @@ import { bodyBones, handBones, heroMove, poseArm, poseHand, poseHeroArm } from '
 import { presence } from '@/lib/scroll'
 import { spots } from '@/lib/stations'
 import { reducedMotion, useStore } from '@/lib/store'
-import { clay, cloneThemed, shared } from './materials'
+import { useHuman } from './Human'
+import { cloneThemed, shared } from './materials'
 import { isLive, Pedestal } from './parts'
-import { usePerson } from './Person'
 
 const up = new Vector3(0, 1, 0), d = new Vector3()
 
@@ -122,7 +122,7 @@ export function Humanoid() {
   const time = useRef(0)
   const wipe = useRef(0.5)
   const planes = useMemo(() => ({ person: new Plane(), robot: new Plane() }), [])
-  const person = usePerson(() => Object.assign(clay(), { clippingPlanes: [planes.person], clipShadows: true }))
+  const person = useHuman(planes.person)
   const robot = useMemo(() => robotParts(planes.robot), [planes])
   const v = useMemo(() => ({ right: new Vector3(), at: new Vector3() }), [])
 
@@ -137,14 +137,13 @@ export function Humanoid() {
     const still = reducedMotion()
     time.current += still ? 0 : Math.min(dt, 0.05)
     const mv = heroMove(still ? 2.2 : time.current)
-    for (const [rig, hand] of [[person.rig, person.hands[0]], [robot.rig, robot.hands[0]]] as const) {
-      poseHeroArm(rig, mv)
-      poseHand(hand, mv)
-      rig.bones[1].rotation.set(0.06 + mv.tilt * 0.2, -0.16 + mv.yaw * 0.4, 0)
-    }
+    person.play(mv, still ? 2 : time.current)
+    poseHeroArm(robot.rig, mv)
+    poseHand(robot.hands[0], mv)
+    robot.rig.bones[1].rotation.set(0.06 + mv.tilt * 0.2, -0.16 + mv.yaw * 0.4, 0)
     wipe.current = still ? useStore.getState().wipe : wipe.current + (useStore.getState().wipe - wipe.current) * (1 - Math.exp(-10 * dt))
     v.right.set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize()
-    v.at.set(...spots.humanoid).addScaledVector(v.right, (wipe.current - 0.5) * 3.3 - 0.12)
+    v.at.set(...spots.humanoid).addScaledVector(v.right, (wipe.current - 0.5) * 3.3 - 0.01)
     planes.robot.setFromNormalAndCoplanarPoint(v.right, v.at)
     planes.person.setFromNormalAndCoplanarPoint(v.right.clone().negate(), v.at)
     if (sheet.current && root.current) {

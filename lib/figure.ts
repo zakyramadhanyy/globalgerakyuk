@@ -130,16 +130,15 @@ export function poseArm(
   rig.wrists[side].quaternion.copy(qF).invert().multiply(qH)
 }
 
-export function poseHeroArm(rig: ReturnType<typeof bodyBones>, move: Move) {
-  poseArm(
-    rig, 0,
-    [-0.62, -0.62 + move.lift * 0.18, 0.42],
-    [-0.12 + move.tilt, 0.95, 0.3 + move.lift * 0.12],
-    [Math.sin(move.yaw), 0, Math.cos(move.yaw)],
-  )
-}
+/** Upper arm, forearm and palm directions of the shared movement. */
+export const heroArm = (move: Move): [number[], number[], number[]] => [
+  [-0.62, -0.62 + move.lift * 0.18, 0.42],
+  [-0.12 + move.tilt, 0.95, 0.3 + move.lift * 0.12],
+  [Math.sin(move.yaw), 0, Math.cos(move.yaw)],
+]
+export const poseHeroArm = (rig: ReturnType<typeof bodyBones>, move: Move) => poseArm(rig, 0, ...heroArm(move))
 
-export function skinned(geometry: BufferGeometry, material: Material, bones: Bone[]) {
+export function skinned(geometry: BufferGeometry, material: Material | Material[], bones: Bone[]) {
   const mesh = new SkinnedMesh(geometry, material)
   mesh.add(bones[0])
   mesh.updateMatrixWorld(true)
