@@ -144,7 +144,7 @@ export function useNavigation() {
     const off = useStore.subscribe((a, b) => {
       if (a.section === b.section) return
       whoosh(a.section > b.section)
-      history.replaceState(null, '', a.section ? `#${sections[a.section].id}` : location.pathname)
+      history.replaceState(null, '', a.section ? `#${sections[a.section]}` : location.pathname)
     })
     window.addEventListener('wheel', wheel, { passive: false })
     window.addEventListener('keydown', key)

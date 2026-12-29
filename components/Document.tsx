@@ -1,13 +1,20 @@
 import type { Metadata, Viewport } from 'next'
 import { Hanken_Grotesk } from 'next/font/google'
 import type { ReactNode } from 'react'
-import { site } from '@/lib/content'
+import { copy, htmlLang, path, site, type Lang } from '@/lib/content'
 import { akkuratFaces } from '@/lib/fonts'
-import './globals.css'
+import '@/app/globals.css'
 
 const fallback = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-fallback' })
 
-export const metadata: Metadata = { title: `${site.brand} – ${site.title}`, description: site.description }
+/** Search engines get both languages of every page. */
+export const alternates = (lang: Lang, page: '' | 'privacy' | 'terms' = ''): Metadata['alternates'] => ({
+  canonical: path(lang, page),
+  languages: { en: path('en', page), 'zh-CN': path('zh', page), 'x-default': path('en', page) },
+})
+export const homeMetadata = (lang: Lang): Metadata => ({
+  title: `${site.brand} – ${copy[lang].title}`, description: copy[lang].description, alternates: alternates(lang),
+})
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -20,10 +27,10 @@ export const viewport: Viewport = {
 // Runs before first paint: saved choice, otherwise the system setting.
 const pickTheme = `try{var t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'`
 
-export default function Layout({ children }: { children: ReactNode }) {
+export function Document({ lang, children }: { lang: Lang; children: ReactNode }) {
   const faces = akkuratFaces()
   return (
-    <html lang="en" className={fallback.variable} suppressHydrationWarning>
+    <html lang={htmlLang[lang]} className={fallback.variable} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: pickTheme }} />{faces && <style dangerouslySetInnerHTML={{ __html: faces }} />}</head>
       <body>{children}</body>
     </html>

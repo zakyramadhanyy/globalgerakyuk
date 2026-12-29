@@ -25,6 +25,7 @@ export function CameraRig() {
   const size = useThree((s) => s.size)
   const aspect = size.width / size.height
   const entered = useStore((s) => s.entered)
+  const lang = useStore((s) => s.lang)
   const stops = useMemo(() => {
     const copy = document.querySelectorAll<HTMLElement>('[data-copy]')
     return shots.map((s, i) => {
@@ -39,9 +40,9 @@ export function CameraRig() {
       const p = portrait(s, aspect, top, Math.max(top + 0.25, bottom))
       return { eye: cameraPosition(s, aspect, p?.dist), look, off: [0, p?.lift ?? 0] }
     })
-    // `entered` measures the copy again once its font has loaded.
+    // `entered` measures the copy again once its font has loaded, `lang` when the words change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aspect, size.height, entered])
+  }, [aspect, size.height, entered, lang])
   const legs = useMemo(() => stops.map((s, i) => arch(s.eye, stops[(i + 1) % COUNT].eye)), [stops])
   const r = useRef({
     base: new Vector3(-20, 5, 19), look: new Vector3(0, 0.8, 0), off: [0, 0], px: 0, py: 0, right: new Vector3(),

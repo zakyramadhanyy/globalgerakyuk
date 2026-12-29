@@ -38,13 +38,13 @@ function band(points: number[][], width: number, closed: boolean, centre: Vector
 }
 
 /** Shown until a video can play, and instead of it when motion is reduced. */
-const stills = devices.map((d) => `/clips/${d.id}-still.jpg`)
+const stills = devices.map((d) => `/clips/${d}-still.jpg`)
 
 function useFootage(media: Record<DeviceId, string>) {
   const posters = useLoader(TextureLoader, stills)
   const feed = useMemo(() => {
     const views = {} as Record<DeviceId, { el: HTMLVideoElement; tex: VideoTexture; still: Texture }>
-    devices.forEach(({ id }, i) => {
+    devices.forEach((id, i) => {
       const el = Object.assign(document.createElement('video'), { src: media[id], loop: true, muted: true, playsInline: true, preload: 'auto' })
       const tex = new VideoTexture(el)
       tex.colorSpace = posters[i].colorSpace = SRGBColorSpace
@@ -75,7 +75,7 @@ export function Collection({ media }: { media: Record<DeviceId, string> }) {
   useFrame(({ clock }, dt) => {
     const live = isLive(1)
     const still = reducedMotion()
-    for (const { id } of devices) {
+    for (const id of devices) {
       const { el } = feed.views[id]
       const play = live && !still && id === swap.current.shown
       if (play && el.paused) void el.play().catch(() => {})

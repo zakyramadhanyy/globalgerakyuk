@@ -44,3 +44,9 @@ Build and typecheck pass, and every section is checked in a real browser with no
 - Theme follows the system until the visitor chooses, then the choice is remembered.
 - `Atmosphere.tsx` owns floor, fog, light and shadow. The floor fades to the exact page background.
 - One green line with red arrows links the sections, taken from the logo.
+
+## Revision: English and Mandarin
+- English is served at `/`, Simplified Chinese at `/zh`, each with its own root layout, `lang` and metadata.
+- Every word lives in `copy` in `lib/content.ts`; the `Copy` type makes a missing translation a type error.
+- The header toggle switches in place: the URL changes, the 3D scene and current section stay.
+- Chinese uses the system typeface (PingFang SC, Microsoft YaHei, Noto Sans SC), so nothing extra is downloaded.

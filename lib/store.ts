@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { clips, type DeviceId } from './content'
+import { clips, type DeviceId, type Lang } from './content'
 import { COUNT, heading, travel } from './scroll'
 
 export type Theme = 'light' | 'dark'
@@ -10,6 +10,8 @@ type State = {
   entered: boolean
   sound: boolean
   theme: Theme
+  /** Mirrors LanguageProvider for the 3D scene. */
+  lang: Lang
   device: DeviceId
   /** Views play one after another until the visitor picks one. */
   tour: boolean
@@ -30,6 +32,7 @@ export const useStore = create<State>((set, get) => ({
   entered: false,
   sound: false,
   theme: 'light',
+  lang: 'en',
   device: 'chest',
   tour: true,
   gripping: false,

@@ -2,6 +2,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { useStore } from '@/lib/store'
+import { LanguageToggle, useCopy } from './Language'
 import { Logo } from './Logo'
 import { Magnetic } from './Magnetic'
 import { ThemeToggle } from './ThemeToggle'
@@ -90,6 +91,7 @@ function Orb() {
 
 export function Preloader() {
   const { ready, entered } = useStore()
+  const t = useCopy()
   return (
     <AnimatePresence>
       {!entered && (
@@ -99,11 +101,11 @@ export function Preloader() {
           transition={{ duration: 1.1, ease: [0.5, 0, 0.2, 1] }}
         >
           <Orb />
-          <div className="absolute inset-x-0 top-0 flex items-start justify-between px-5 py-5 sm:px-8"><Logo className="h-8 w-auto sm:h-9" /><ThemeToggle /></div>
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between px-5 py-5 sm:px-8"><Logo className="h-8 w-auto sm:h-9" /><div className="flex gap-2"><LanguageToggle /><ThemeToggle /></div></div>
           <div className="absolute inset-x-0 bottom-[12vh] flex justify-center">
             {ready
-              ? <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Magnetic><button className="btn btn-solid" onClick={() => useStore.setState({ entered: true })}>Enter experience</button></Magnetic></motion.div>
-              : <p role="status" className="t-body grid h-11 place-items-center">Loading experience</p>}
+              ? <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Magnetic><button className="btn btn-solid" onClick={() => useStore.setState({ entered: true })}>{t.enter}</button></Magnetic></motion.div>
+              : <p role="status" className="t-body grid h-11 place-items-center">{t.loading}</p>}
           </div>
         </motion.div>
       )}

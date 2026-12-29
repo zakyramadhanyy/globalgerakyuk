@@ -3,7 +3,7 @@ import { RoundedBox } from '@react-three/drei'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { CanvasTexture, ImageLoader, MeshPhysicalMaterial, SRGBColorSpace } from 'three'
-import { clips } from '@/lib/content'
+import { clips, copy } from '@/lib/content'
 import { drawScreen, SH, SW } from '@/lib/screen'
 import { spots } from '@/lib/stations'
 import { reducedMotion, useStore } from '@/lib/store'
@@ -33,17 +33,17 @@ export function Qa() {
   useFrame(({ clock }) => {
     const r = run.current
     if (!isLive(3) && r.drawn) return
-    const { clip, verdicts } = useStore.getState()
+    const { clip, verdicts, lang } = useStore.getState()
     const now = clock.elapsedTime
     if (clip !== r.at) Object.assign(r, { from: r.at, at: clip, since: now })
     const still = reducedMotion()
     const t = still || r.from === null ? 1 : Math.min(1, (now - r.since) / 0.75)
     const alpha = still || r.from === null ? 1 : Math.min(1, Math.max(0, (now - r.since - 0.75) / 0.35))
     // Redraw only while something changes, or once the web font arrives.
-    const key = `${clip}:${t}:${alpha}:${document.fonts.status}`
+    const key = `${lang}:${clip}:${t}:${alpha}:${document.fonts.status}`
     if (key === r.drawn) return
     r.drawn = key
-    drawScreen(screen.ctx, getComputedStyle(document.body).fontFamily, imgs, clip, verdicts, r.from, t, alpha)
+    drawScreen(screen.ctx, getComputedStyle(document.body).fontFamily, imgs, clip, verdicts, r.from, t, alpha, copy[lang])
     screen.map.needsUpdate = true
   })
 

@@ -1,4 +1,4 @@
-import { clips } from './content'
+import { clips, type Copy } from './content'
 import labels from './clips.json'
 import type { Verdict } from './store'
 
@@ -27,7 +27,7 @@ function tag(c: Ctx, font: string, text: string, box: number[], color: string) {
 }
 
 /** Boxes and finger points. Points behind the cup are drawn hollow. */
-function overlay(c: Ctx, font: string, l: Label, alpha: number) {
+function overlay(c: Ctx, font: string, l: Label, alpha: number, words: Copy) {
   c.save()
   c.globalAlpha = alpha
   if (l.points) {
@@ -52,8 +52,8 @@ function overlay(c: Ctx, font: string, l: Label, alpha: number) {
       c.stroke()
     })
   }
-  if (l.cup) tag(c, font, 'Cup', l.cup, '#ffffff')
-  if (l.hand) tag(c, font, 'Hand', l.hand, GREEN)
+  if (l.cup) tag(c, font, words.screen.cup, l.cup, '#ffffff')
+  if (l.hand) tag(c, font, words.screen.hand, l.hand, GREEN)
   c.restore()
 }
 
@@ -82,10 +82,10 @@ function thumb(c: Ctx, img: CanvasImageSource, x: number, y: number, w: number, 
 }
 
 /** One page of the review: a labelled clip, or the finished set. */
-function page(c: Ctx, font: string, imgs: CanvasImageSource[], i: number, verdicts: Verdict[], alpha: number) {
+function page(c: Ctx, font: string, imgs: CanvasImageSource[], i: number, verdicts: Verdict[], alpha: number, words: Copy) {
   if (i < clips.length) {
     c.drawImage(imgs[i], 0, -TOP, SW, SH)
-    overlay(c, font, labels[clips[i].kind] as Label, alpha)
+    overlay(c, font, labels[clips[i].kind] as Label, alpha, words)
     return
   }
   c.fillStyle = '#0c1a12'
@@ -104,7 +104,7 @@ function page(c: Ctx, font: string, imgs: CanvasImageSource[], i: number, verdic
  * `t` runs 0..1 while `from` slides away and `at` arrives; accepted clips leave right, rejected left.
  * `alpha` fades the labels in once the clip has landed.
  */
-export function drawScreen(c: Ctx, font: string, imgs: CanvasImageSource[], at: number, verdicts: Verdict[], from: number | null, t: number, alpha: number) {
+export function drawScreen(c: Ctx, font: string, imgs: CanvasImageSource[], at: number, verdicts: Verdict[], from: number | null, t: number, alpha: number, words: Copy) {
   c.fillStyle = INK
   c.fillRect(0, 0, SW, SH)
   c.save()
@@ -114,22 +114,22 @@ export function drawScreen(c: Ctx, font: string, imgs: CanvasImageSource[], at: 
     const v = back ? null : verdicts[from]
     const dir = v === 'accept' ? 1 : -1
     const e = 1 - (1 - t) ** 3
-    c.save(); c.translate(-dir * SW * (1 - e), 0); page(c, font, imgs, at, verdicts, 0); c.restore()
-    c.save(); c.translate(dir * SW * e, 0); page(c, font, imgs, from, verdicts, 1)
+    c.save(); c.translate(-dir * SW * (1 - e), 0); page(c, font, imgs, at, verdicts, 0, words); c.restore()
+    c.save(); c.translate(dir * SW * e, 0); page(c, font, imgs, from, verdicts, 1, words)
     if (v) {
       c.fillStyle = v === 'accept' ? 'rgba(29,120,52,.45)' : 'rgba(150,28,20,.45)'
       c.fillRect(0, 0, SW, VIEW)
       mark(c, SW / 2, VIEW / 2, 110, v)
     }
     c.restore()
-  } else page(c, font, imgs, at, verdicts, alpha)
+  } else page(c, font, imgs, at, verdicts, alpha, words)
   c.restore()
 
   // Queue
   const w = 212, h = 132, gap = 24, y = VIEW + (SH - VIEW - h) / 2
   c.fillStyle = TEXT
   c.font = `500 44px ${font}`
-  c.fillText(at < clips.length ? `Clip ${at + 1} of ${clips.length}` : 'Review done', 44, y + h / 2 + 15)
+  c.fillText(at < clips.length ? words.clipOf(at + 1, clips.length) : words.screen.done, 44, y + h / 2 + 15)
   clips.forEach((_, i) => {
     const x = SW - 44 - (clips.length - i) * (w + gap) + gap
     const v = verdicts[i]
