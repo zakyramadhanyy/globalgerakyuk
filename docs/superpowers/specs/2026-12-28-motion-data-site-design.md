@@ -22,7 +22,7 @@ Next.js (App Router), Tailwind, React Three Fiber, postprocessing, Motion, Zusta
 4. Annotation QA: accept or reject labelled clips; the reason is revealed.
 5. Jarvis & Humanoid: a slider wipes between a person and a robot making the Hero movement.
 6. Results: recorded hours, contributors, QA pass rate.
-7. Privacy & consent: bystander faces are masked.
+7. Privacy & consent: three real people.
 8. Contact, with the footer (Privacy, Terms, gerakyuk.com).
 
 ## Data rules
@@ -31,8 +31,8 @@ Next.js (App Router), Tailwind, React Three Fiber, postprocessing, Motion, Zusta
 - Videos are read from `public/media/{chest,second,third}.mp4`. A missing file shows an animation.
 
 ## Geometry
-`scripts/bake-models.mjs` meshes signed-distance shapes into skinned binaries in `public/models`.
-Hero, tactile, person and robot all use the same hand rig, so the robot truly repeats the Hero motion.
+People and hands are textured scans, baked into light skinned files by `scripts/bake-human.mjs` and `scripts/bake-hand.mjs`.
+Hero, person and robot all play the same `heroMove`, so the robot truly repeats the Hero motion.
 
 ## Quality bar
 Works at desktop and mobile sizes, by keyboard, and with reduced motion. Inactive sections are inert.
@@ -50,3 +50,23 @@ Build and typecheck pass, and every section is checked in a real browser with no
 - Every word lives in `copy` in `lib/content.ts`; the `Copy` type makes a missing translation a type error.
 - The header toggle switches in place: the URL changes, the 3D scene and current section stay.
 - Chinese uses the system typeface (PingFang SC, Microsoft YaHei, Noto Sans SC), so nothing extra is downloaded.
+
+## Revision: real hand in the opening
+- The Hero hand is a textured human hand with adult male proportions (`public/hand`, `lib/hand.ts`). It plays the same `heroMove`.
+- The robot keeps the simpler hand rig from `lib/rig.mjs`.
+- Tactile uses the same hand. `holdCup` in `lib/hand.ts` bends each finger until it meets the glass; holding the button closes the grip and
+  shows pressure on the skin and as prints on the glass.
+
+## Revision: real person in data collection
+- The strap and phone are the subject. The person wears a plain light shirt and keeps both hands low, so nothing competes with or covers them.
+- `lib/harness.ts` pulls the straps tight around the posed body at load, so they fit any pose or model.
+
+## Revision: real people in privacy and consent
+- Three different people replace the last mannequins. The contributor in the middle is the one from data collection; the two behind are bystanders.
+- All three faces are shown. The earlier mosaic over the bystanders' faces was removed on request.
+
+## Revision: native scrolling with GSAP
+- The browser scrolls an empty track (`.track`); GSAP ScrollTrigger turns that into `scroll.pos`, which the camera, copy and line follow.
+- Mouse and trackpad settle on the next section through ScrollTrigger snap. Touch screens use CSS scroll snap, one section per swipe.
+- Copy enters and leaves with the scroll through one GSAP timeline per section (`reveals`). GSAP replaced the Motion library.
+- `ScrollCue` shows how to move on the opening, then names the next section on wide screens. Upright phones and tablets show the current section in the bottom bar.

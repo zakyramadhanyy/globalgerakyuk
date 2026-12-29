@@ -3,7 +3,7 @@ import { sections } from './content'
 export const COUNT = sections.length
 /** Sharpest the 3D view renders. Higher costs frames on Retina screens for little gain. */
 export const MAX_DPR = 1.5
-type Jump = { from: number; to: number; p: number; dur: number }
+type Jump = { from: number; to: number; p: number }
 
 /**
  * The one scroll position everything follows, in sections: 1.5 is halfway from section 1 to 2.
@@ -11,8 +11,10 @@ type Jump = { from: number; to: number; p: number; dur: number }
  */
 export const scroll = {
   pos: 0,
-  target: 0,
+  /** Sections per second. */
   velocity: 0,
+  /** The section a button, key or link is taking the visitor to. */
+  goal: null as number | null,
   /** A direct flight to a section that is not next door. */
   jump: null as Jump | null,
 }
@@ -23,17 +25,13 @@ export const smooth = (a: number, b: number, x: number) => {
 }
 
 /** Where the visitor is heading, as a section index. */
-export const heading = () => (scroll.jump ? scroll.jump.to : Math.round(scroll.target) % COUNT)
+export const heading = () => (scroll.goal ?? Math.round(scroll.pos)) % COUNT
 
-export function travel(to: number, dur = 2.8) {
-  if (!scroll.jump) {
-    const at = Math.round(scroll.target)
-    if (Math.abs(to - at) === 1) { scroll.target = to; return }
-    if (to === 0 && at === COUNT - 1) { scroll.target = COUNT; return }
-  }
-  scroll.jump = { from: scroll.pos, to, p: 0, dur }
-  scroll.velocity = 0
-}
+/** Moves the page to a section. useNavigation supplies it once the visitor has entered. */
+export const pilot = { go: (() => {}) as (to: number) => void }
+
+/** One paused timeline per section: 0..1 brings its copy in, 1..2 takes it out. Made by Sections. */
+export const reveals: gsap.core.Timeline[] = []
 
 /** How present a section's copy is, 0..1, and how far it has moved past, in sections. */
 export function presence(i: number): [number, number] {
@@ -45,7 +43,7 @@ export function presence(i: number): [number, number] {
   }
   let d = pos - i
   if (d > COUNT / 2) d -= COUNT
-  return [1 - smooth(0.05, 0.32, Math.abs(d)), d]
+  return [1 - smooth(0.06, 0.4, Math.abs(d)), d]
 }
 
 /** Ellipse around the visible copy, in drawing-buffer pixels from the bottom left. Lines fade inside it. */

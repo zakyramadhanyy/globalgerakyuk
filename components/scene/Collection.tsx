@@ -1,40 +1,79 @@
 'use client'
 import { Line, RoundedBox } from '@react-three/drei'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import {
-  BufferAttribute, BufferGeometry, CatmullRomCurve3, Group, MathUtils, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, VideoTexture, type Texture,
+  Group, MathUtils, MeshBasicMaterial, Quaternion, SRGBColorSpace, TextureLoader, Vector3, VideoTexture, type Texture,
 } from 'three'
 import { devices, type DeviceId } from '@/lib/content'
-import { poseArm, poseHand } from '@/lib/figure'
+import { strap, trunk, type Loop } from '@/lib/harness'
 import { spots } from '@/lib/stations'
 import { reducedMotion, useStore } from '@/lib/store'
-import straps from '@/lib/straps.json'
-import { clay, shared } from './materials'
+import { useHuman } from './Human'
+import { shared, webbing } from './materials'
 import { Frame, isLive, Pedestal } from './parts'
-import { usePerson } from './Person'
 
 const RATIO = 1.6
 
-/** A flat band following points on the body surface. */
-function band(points: number[][], width: number, closed: boolean, centre: Vector3) {
-  const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...(p as [number, number, number]))), closed)
-  const n = 120
-  const pos = new Float32Array((n + 1) * 6), idx: number[] = []
-  const t = new Vector3(), out = new Vector3(), side = new Vector3()
-  for (let i = 0; i <= n; i++) {
-    const p = curve.getPoint(i / n)
-    curve.getTangent(i / n, t)
-    out.copy(p).sub(centre)
-    side.crossVectors(t, out).normalize().multiplyScalar(width / 2)
-    pos.set([p.x + side.x, p.y + side.y, p.z + side.z, p.x - side.x, p.y - side.y, p.z - side.z], i * 6)
-    if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
-  }
-  const g = new BufferGeometry()
-  g.setAttribute('position', new BufferAttribute(pos, 3))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  return g
+const BAND = 1.2
+const loops: Loop[] = [
+  { centre: [0, BAND, 0], u: [0, 0, 1], v: [1, 0, 0], from: 0, to: Math.PI * 2, closed: true, width: 0.05 },
+  // Over each shoulder, a little further apart at the top than at the phone.
+  ...[-1, 1].map((x) => ({ centre: [x * 0.082, BAND, 0], u: [0, 0, 1], v: [x * 0.13, 1, 0], from: 0, to: Math.PI, width: 0.044 })),
+]
+
+/** Slider that shortens a strap: a frame with a bar across the webbing. */
+function Slider({ width, ...place }: { width: number; position: Vector3; quaternion: Quaternion }) {
+  const w = width + 0.012
+  return (
+    <group {...place}>
+      {[-0.015, 0, 0.015].map((y) => <RoundedBox key={y} args={[w, 0.0055, 0.006]} radius={0.0024} smoothness={3} position={[0, y, 0.002]} material={shared.metal} castShadow />)}
+      {[-1, 1].map((x) => <RoundedBox key={x} args={[0.0055, 0.0355, 0.006]} radius={0.0024} smoothness={3} position={[(x * w) / 2, 0, 0.002]} material={shared.metal} castShadow />)}
+    </group>
+  )
+}
+
+/** Side-release buckle of the chest band. */
+function Clip(place: { position: Vector3; quaternion: Quaternion }) {
+  return (
+    <group {...place}>
+      <RoundedBox args={[0.056, 0.034, 0.012]} radius={0.005} smoothness={4} position={[0, -0.012, 0.004]} material={shared.ink} castShadow />
+      <RoundedBox args={[0.05, 0.024, 0.01]} radius={0.004} smoothness={4} position={[0, 0.019, 0.004]} material={shared.ink} castShadow />
+      <RoundedBox args={[0.022, 0.014, 0.003]} radius={0.0014} position={[0, -0.012, 0.0105]} material={shared.green} />
+    </group>
+  )
+}
+
+/** Plate, clamp and phone. The rear cameras look forward and slightly down, at the hands. */
+function Phone({ children }: { children: ReactNode }) {
+  return (
+    <group>
+      <RoundedBox args={[0.118, 0.092, 0.012]} radius={0.0055} smoothness={4} position-z={0.004} material={shared.deep} castShadow receiveShadow />
+      <group position-z={0.02} rotation-x={0.06}>
+        <RoundedBox args={[0.05, 0.05, 0.022]} radius={0.006} position-z={-0.006} material={shared.ink} />
+        <RoundedBox args={[0.079, 0.162, 0.009]} radius={0.0044} smoothness={5} position-z={0.0085} material={shared.metal} castShadow />
+        <RoundedBox args={[0.0765, 0.1595, 0.0096]} radius={0.0044} smoothness={5} position-z={0.0087} material={shared.ink} castShadow />
+        {/* Clamp jaws hold the long sides. */}
+        {[-1, 1].map((x) => (
+          <group key={x} position={[x * 0.0415, -0.012, 0.007]}>
+            <RoundedBox args={[0.007, 0.05, 0.021]} radius={0.003} smoothness={3} material={shared.green} castShadow />
+            <RoundedBox args={[0.012, 0.05, 0.004]} radius={0.0018} position={[-x * 0.0035, 0, 0.0095]} material={shared.green} />
+          </group>
+        ))}
+        <group position={[-0.0165, 0.053, 0.0145]}>
+          <RoundedBox args={[0.036, 0.044, 0.005]} radius={0.0024} smoothness={4} material={shared.deep} castShadow />
+          {[[-0.0078, 0.0105], [-0.0078, -0.0105], [0.0092, 0]].map(([x, y]) => (
+            <group key={`${x}${y}`} position={[x, y, 0.003]} rotation-x={Math.PI / 2}>
+              <mesh material={shared.metal}><cylinderGeometry args={[0.0083, 0.0083, 0.003, 28]} /></mesh>
+              <mesh material={shared.ink} position-y={0.0009}><cylinderGeometry args={[0.0066, 0.0066, 0.003, 28]} /></mesh>
+              <mesh material={shared.line} position-y={0.0018}><cylinderGeometry args={[0.0022, 0.0022, 0.002, 16]} /></mesh>
+            </group>
+          ))}
+        </group>
+        <group position={[-0.0165, 0.053, 0.02]} rotation-x={0.38}>{children}</group>
+      </group>
+    </group>
+  )
 }
 
 /** Shown until a video can play, and instead of it when motion is reduced. */
@@ -62,9 +101,22 @@ function useFootage(media: Record<DeviceId, string>) {
   return feed
 }
 
+/** Working at a table: both hands in front, low enough to leave the straps and phone in view. */
+function pose(rig: ReturnType<typeof useHuman>['rig'], reach: number) {
+  rig.arm(0, [-0.42, -0.95, 0.12 + reach * 0.16], [0.24, -0.3 + reach * 0.1, 0.9], [0.9, -0.25, 0])
+  rig.arm(1, [0.42, -0.95, 0.12], [-0.2, -0.34 - reach * 0.05, 0.9], [-0.9, -0.25, 0])
+  rig.hand(0, { curl: [0.3, 0.3, 0.35, 0.4, 0.45].map((c) => c + reach * 0.25), spread: 0.2 })
+  rig.hand(1, { curl: [0.3, 0.32, 0.38, 0.43, 0.48], spread: 0.15 })
+  rig.look(0.2, -0.1 + reach * 0.08)
+}
+
 export function Collection({ media }: { media: Record<DeviceId, string> }) {
-  const strapGeo = useMemo(() => straps.map((s, i) => band(s, i ? 0.032 : 0.042, !i, new Vector3(i ? s[24][0] : 0, 1.12, 0))), [])
-  const person = usePerson(clay)
+  const person = useHuman({ shirt: 'body-plain' })
+  const straps = useMemo(() => {
+    pose(person.rig, 0.5)
+    const body = trunk(person.mesh)
+    return loops.map((l) => strap(body, l))
+  }, [person])
   const feed = useFootage(media)
   const panel = useRef<Group>(null)
   const portrait = useThree((s) => s.size.width < s.size.height)
@@ -104,9 +156,8 @@ export function Collection({ media }: { media: Record<DeviceId, string> }) {
     const map = !still && v.el.readyState > 1 ? v.tex : v.still
     if (feed.mat.map !== map) feed.mat.map = map
     const reach = still ? 0.5 : Math.sin(clock.elapsedTime * 0.9) * 0.5 + 0.5
-    poseArm(person.rig, 0, [-0.4, -0.9, 0.25 + reach * 0.2], [0.35, -0.12 + reach * 0.1, 0.9], [0.9, -0.1, 0])
-    poseArm(person.rig, 1, [0.4, -0.9, 0.2], [-0.3, -0.2 - reach * 0.05, 0.9], [-0.9, -0.1, 0])
-    poseHand(person.hands[0], { curl: [0.3, 0.3, 0.35, 0.4, 0.45].map((c) => c + reach * 0.3), spread: 0.2 })
+    pose(person.rig, reach)
+    if (!still) person.rig.blink(clock.elapsedTime)
   })
 
   const ghost = (id: DeviceId) => (g: Group | null) => { spotsRef.current[id] = g }
@@ -123,27 +174,20 @@ export function Collection({ media }: { media: Record<DeviceId, string> }) {
     <group position={spots.collection}>
       <group rotation-y={0.1} position-x={-0.75}>
         <Pedestal r={1.1} h={0.4} />
-        <group scale={2.45} position-y={-1.42}>
+        <group scale={2.7} position-y={-1.6}>
           <primitive object={person.mesh} />
-          {strapGeo.map((g, i) => (
-            <mesh key={i} geometry={g} material={shared.strap} castShadow receiveShadow />
-          ))}
-          <group position={[0, 1.13, 0.155]} ref={ghost('chest')}>
-            <RoundedBox args={[0.088, 0.172, 0.014]} radius={0.007} smoothness={4} material={shared.ink} castShadow />
-            <RoundedBox args={[0.036, 0.042, 0.008]} radius={0.004} position={[-0.019, 0.055, 0.009]} material={shared.metal} />
-            {[0.064, 0.046].map((y) => (
-              <mesh key={y} position={[-0.019, y, 0.014]} rotation-x={Math.PI / 2} material={shared.line}>
-                <cylinderGeometry args={[0.0062, 0.0062, 0.004, 20]} />
-              </mesh>
-            ))}
-            <group position={[-0.019, 0.055, 0.02]} rotation-x={0.38}>{cone(0.34, 0.13, 0.085)}</group>
+          <group position-y={person.mesh.position.y}>
+            {straps.map((s, i) => <mesh key={i} geometry={s.geometry} material={webbing} castShadow receiveShadow />)}
+            {[1, 2].map((i) => <Slider key={i} width={loops[i].width} {...straps[i].at(0.2)} />)}
+            <Clip {...straps[0].at(0.13)} />
+            <group position={[0, BAND, straps[0].at(0).position.z]}><Phone><group ref={ghost('chest')}>{cone(0.34, 0.13, 0.085)}</group></Phone></group>
           </group>
           {/* Unconfirmed devices stay as outlines until the team names them. */}
           <group position={[-0.44, 1.62, 0.3]} rotation={[0.3, 0.9, 0]} ref={ghost('second')}>
             <mesh material={shared.ghost}><boxGeometry args={[0.11, 0.08, 0.05, 3, 2, 1]} /></mesh>
             {cone(0.16, 0.07, 0.045)}
           </group>
-          <group position={[0.16, 2.0, 0.24]} rotation={[1.1, 0, 0]} ref={ghost('third')}>
+          <group position={[0.16, 1.93, 0.24]} rotation={[1.1, 0, 0]} ref={ghost('third')}>
             <mesh material={shared.ghost} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.045, 0.045, 0.06, 12, 2]} /></mesh>
             {cone(0.16, 0.07, 0.045)}
           </group>

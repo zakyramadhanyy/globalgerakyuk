@@ -37,7 +37,7 @@ export function SideNav() {
   }
   return (
     <nav aria-label={t.sectionsNav} className="absolute right-3 top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-2 sm:right-6 bar:inset-x-5! bar:bottom-4 bar:top-auto! bar:translate-y-0! bar:flex-row-reverse! bar:justify-between">
-      <div className="panel relative hidden flex-col rounded-xl py-1.5 md:flex short:hidden!">
+      <div className="panel relative hidden flex-col rounded-xl py-1.5 rail:flex">
         <span data-progress aria-hidden className="absolute bottom-5 left-1/2 top-5 w-0.5 origin-top rounded-full bg-go" style={{ transform: 'translateX(-50%) scaleY(0)' }} />
         {sections.map((s, i) => (
           <button key={s} aria-label={t.sections[s].nav} aria-current={i === section ? 'true' : undefined} onClick={() => go(i)} className="group relative grid size-7 cursor-pointer place-items-center rounded-full">
@@ -46,12 +46,13 @@ export function SideNav() {
           </button>
         ))}
       </div>
-      <div className="panel flex flex-col rounded-xl md:hidden short:flex! bar:flex-row!">
+      <div className="panel flex flex-col rounded-xl rail:hidden bar:flex-row!">
         <button aria-label={t.previous} disabled={!section} onClick={() => step(-1)} className="grid size-11 place-items-center disabled:opacity-35"><Chevron up /></button>
         <button aria-label={t.next} onClick={() => step(1)} className="grid size-11 place-items-center"><Chevron /></button>
       </div>
-      <div aria-hidden className="hidden gap-2 bar:flex">
-        {sections.map((s, i) => <span key={s} className={`h-1.5 rounded-full transition-all duration-300 ${i === section ? 'w-5 bg-go' : 'w-1.5 bg-ink opacity-35'}`} />)}
+      <div aria-hidden className="hidden min-w-0 flex-col items-center gap-2 bar:flex">
+        <div className="flex gap-2">{sections.map((s, i) => <span key={s} className={`h-1.5 rounded-full transition-all duration-300 ${i === section ? 'w-5 bg-go' : 'w-1.5 bg-ink opacity-35'}`} />)}</div>
+        <span className="text-xs text-muted">{t.sections[sections[section]].nav}</span>
       </div>
       <button aria-label={t.sound} aria-pressed={sound} onClick={toggle} className="panel grid size-11 cursor-pointer place-items-center rounded-xl md:size-9">
         <svg viewBox="0 0 24 24" className="size-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>

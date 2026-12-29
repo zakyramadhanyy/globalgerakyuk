@@ -1,25 +1,25 @@
 'use client'
-import { motion, useMotionValue, useSpring } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { gsap, useGSAP } from '@/lib/gsap'
 import { useStill } from './useStill'
 
 export function Magnetic({ children, strength = 0.22, className }: { children: ReactNode; strength?: number; className?: string }) {
   const still = useStill()
-  const x = useSpring(useMotionValue(0), { stiffness: 180, damping: 16 })
-  const y = useSpring(useMotionValue(0), { stiffness: 180, damping: 16 })
+  const ref = useRef<HTMLDivElement>(null)
+  const { contextSafe } = useGSAP({ scope: ref })
+  const pull = contextSafe((x: number, y: number, ease: string, duration: number) => gsap.to(ref.current, { x, y, ease, duration, overwrite: true }))
   return (
-    <motion.div
+    <div
+      ref={ref}
       className={className}
-      style={{ x, y }}
       onPointerMove={(e) => {
         if (still || e.pointerType !== 'mouse') return
         const r = e.currentTarget.getBoundingClientRect()
-        x.set((e.clientX - r.left - r.width / 2) * strength)
-        y.set((e.clientY - r.top - r.height / 2) * strength)
+        pull((e.clientX - r.left - r.width / 2) * strength, (e.clientY - r.top - r.height / 2) * strength, 'power3', 0.5)
       }}
-      onPointerLeave={() => { x.set(0); y.set(0) }}
+      onPointerLeave={() => pull(0, 0, 'elastic.out(1, 0.5)', 0.9)}
     >
       {children}
-    </motion.div>
+    </div>
   )
 }

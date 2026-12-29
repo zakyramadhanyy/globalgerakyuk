@@ -1,6 +1,6 @@
 import { Bone, BufferAttribute, BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three'
 import { heroArm, type HandPose, type Move } from './figure'
-import joints from './human.json'
+import main from './human.json'
 
 /** Reads the layout written by scripts/bake-human.mjs. Material groups: body, head, hair. */
 export function parseHuman(buf: ArrayBuffer) {
@@ -20,31 +20,33 @@ export function parseHuman(buf: ArrayBuffer) {
   return g
 }
 
-const at = (n: string) => new Vector3().fromArray(joints.find((j) => j.name === n)!.at)
-const dir = (a: string, b: string) => at(b).sub(at(a)).normalize()
+export type Joint = { name: string; parent: number; at: number[] }
+
 const basis = (x: Vector3, y: Vector3, z: Vector3) => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z))
-
-/** Rest directions of one arm. The palm normal comes from the knuckles, so both hands bend the right way. */
-const arms = (['R', 'L'] as const).map((s) => {
-  const y = dir(`hand${s}`, `f20${s}`)
-  const thumb = dir(`f40${s}`, `f10${s}`)
-  thumb.addScaledVector(y, -thumb.dot(y)).normalize()
-  const palm = new Vector3().crossVectors(thumb, y).multiplyScalar(s === 'R' ? 1 : -1)
-  const flex = [0, 1, 2, 3, 4].map((f) => dir(`f${f}0${s}`, `f${f}2${s}`).cross(
-    f ? palm : new Vector3().addScaledVector(thumb, -0.75).addScaledVector(y, -0.1).addScaledVector(palm, 0.55),
-  ).normalize())
-  return {
-    s, palm, flex, side: s === 'R' ? 1 : -1,
-    upper: dir(`upper${s}`, `fore${s}`), fore: dir(`fore${s}`, `hand${s}`),
-    hand: basis(new Vector3().crossVectors(y, palm), y, palm).invert(),
-  }
-})
-
 const FLEX = [1.2, 1.5, 0.95], THUMB = [0.35, 0.5, 0.7]
 const qU = new Quaternion(), qF = new Quaternion(), qH = new Quaternion(), q = new Quaternion()
 const dU = new Vector3(), dF = new Vector3(), x = new Vector3(), z = new Vector3(), m = new Matrix4()
 
-export function humanRig() {
+export function humanRig(joints: Joint[] = main) {
+  const at = (n: string) => new Vector3().fromArray(joints.find((j) => j.name === n)!.at)
+  const dir = (a: string, b: string) => at(b).sub(at(a)).normalize()
+
+  /** Rest directions of one arm. The palm normal comes from the knuckles, so both hands bend the right way. */
+  const arms = (['R', 'L'] as const).map((s) => {
+    const y = dir(`hand${s}`, `f20${s}`)
+    const thumb = dir(`f40${s}`, `f10${s}`)
+    thumb.addScaledVector(y, -thumb.dot(y)).normalize()
+    const palm = new Vector3().crossVectors(thumb, y).multiplyScalar(s === 'R' ? 1 : -1)
+    const flex = [0, 1, 2, 3, 4].map((f) => dir(`f${f}0${s}`, `f${f}2${s}`).cross(
+      f ? palm : new Vector3().addScaledVector(thumb, -0.75).addScaledVector(y, -0.1).addScaledVector(palm, 0.55),
+    ).normalize())
+    return {
+      s, palm, flex, side: s === 'R' ? 1 : -1,
+      upper: dir(`upper${s}`, `fore${s}`), fore: dir(`fore${s}`, `hand${s}`),
+      hand: basis(new Vector3().crossVectors(y, palm), y, palm).invert(),
+    }
+  })
+
   const bones = joints.map((j) => {
     const b = new Bone()
     b.position.fromArray(j.at)
@@ -84,8 +86,19 @@ export function humanRig() {
     }
   }
 
+  // A blink every few seconds, never on a steady beat.
+  const blink = (time: number) => {
+    const t = (time + Math.sin(time * 0.37) * 0.9) % 3.9
+    const shut = t < 0.18 ? Math.sin((t / 0.18) * Math.PI) : 0
+    bone.lidR.position.y = bone.lidL.position.y = lid - shut * 0.011
+  }
+  const look = (down: number, side: number) => {
+    bone.neck.rotation.set(down * 0.4, side * 0.4, 0)
+    bone.head.rotation.set(down * 0.6, side * 0.6, 0)
+  }
+
   return {
-    bones,
+    bones, arm, hand, blink, look,
     /** Lowers the left arm. Call once the mesh is bound, or the skin would take this as its rest shape. */
     rest() {
       arm(1, [0.2, -1, 0], [0.1, -1, 0.2], [-1, 0, 0.1])
@@ -96,10 +109,7 @@ export function humanRig() {
       hand(0, move)
       bone.neck.rotation.set(0.02 + move.tilt * 0.08, -0.06 + move.yaw * 0.15, 0)
       bone.head.rotation.set(0.04 + move.tilt * 0.12, -0.1 + move.yaw * 0.25, 0)
-      // A blink every few seconds, never on a steady beat.
-      const t = (time + Math.sin(time * 0.37) * 0.9) % 3.9
-      const shut = t < 0.18 ? Math.sin((t / 0.18) * Math.PI) : 0
-      bone.lidR.position.y = bone.lidL.position.y = lid - shut * 0.011
+      blink(time)
     },
   }
 }

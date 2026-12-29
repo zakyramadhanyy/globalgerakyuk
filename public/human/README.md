@@ -1,7 +1,13 @@
-# Person in the humanoid comparison
+# People
 
-`Male_Adult_01` from the Microsoft Rocketbox avatar library, trimmed and compressed by `scripts/bake-human.mjs`.
+Avatars from the Microsoft Rocketbox library, trimmed and compressed by `scripts/bake-human.mjs`.
 https://github.com/microsoft/Microsoft-Rocketbox
+
+- this folder: `Male_Adult_01`, the contributor in every scene
+- `woman`: `Female_Adult_14`, a bystander in privacy and consent
+- `man`: `Male_Adult_12`, a bystander in privacy and consent
+
+`body-plain.webp` is the same texture with a plain shirt, made by `scripts/bake-shirt.mjs`.
 
 MIT License
 

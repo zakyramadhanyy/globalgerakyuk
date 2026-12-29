@@ -1,6 +1,6 @@
 'use client'
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { gsap, useGSAP } from '@/lib/gsap'
 import { useStore } from '@/lib/store'
 import { LanguageToggle, useCopy } from './Language'
 import { Logo } from './Logo'
@@ -91,24 +91,24 @@ function Orb() {
 
 export function Preloader() {
   const { ready, entered } = useStore()
+  const [gone, setGone] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const still = useStill()
   const t = useCopy()
+  useGSAP(() => {
+    if (entered) gsap.to(root.current, { opacity: 0, scale: still ? 1 : 1.25, duration: still ? 0.2 : 1.1, ease: 'power2.inOut', onComplete: () => setGone(true) })
+    else if (ready) gsap.from('[data-enter]', { opacity: 0, y: 14, duration: 0.6, ease: 'power3.out' })
+  }, { scope: root, dependencies: [ready, entered] })
+  if (gone) return null
   return (
-    <AnimatePresence>
-      {!entered && (
-        <motion.div
-          className="absolute inset-0 z-40 overflow-hidden bg-bg"
-          exit={{ opacity: 0, scale: 1.25, filter: 'blur(14px)' }}
-          transition={{ duration: 1.1, ease: [0.5, 0, 0.2, 1] }}
-        >
-          <Orb />
-          <div className="absolute inset-x-0 top-0 flex items-start justify-between px-5 py-5 sm:px-8"><Logo className="h-8 w-auto sm:h-9" /><div className="flex gap-2"><LanguageToggle /><ThemeToggle /></div></div>
-          <div className="absolute inset-x-0 bottom-[12vh] flex justify-center">
-            {ready
-              ? <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Magnetic><button className="btn btn-solid" onClick={() => useStore.setState({ entered: true })}>{t.enter}</button></Magnetic></motion.div>
-              : <p role="status" className="t-body grid h-11 place-items-center">{t.loading}</p>}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div ref={root} inert={entered} className={`absolute inset-0 z-40 overflow-hidden bg-bg ${entered ? 'pointer-events-none' : ''}`}>
+      <Orb />
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between px-5 py-5 sm:px-8"><Logo className="h-8 w-auto sm:h-9" /><div className="flex gap-2"><LanguageToggle /><ThemeToggle /></div></div>
+      <div className="absolute inset-x-0 bottom-[12vh] flex justify-center">
+        {ready
+          ? <div data-enter><Magnetic><button className="btn btn-solid" onClick={() => useStore.setState({ entered: true })}>{t.enter}</button></Magnetic></div>
+          : <p role="status" className="t-body grid h-11 place-items-center">{t.loading}</p>}
+      </div>
+    </div>
   )
 }

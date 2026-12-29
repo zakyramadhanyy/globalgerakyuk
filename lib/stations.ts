@@ -28,13 +28,13 @@ const near = (s: V3, y: number, dx = 0): V3 => [s[0] + dx, y, s[2]]
 
 /** One shot per entry in `sections`. */
 export const shots: Shot[] = [
-  { at: near(spots.hero, 1.95), az: -30, el: 24, dist: 10, shift: 0.09, fit: [6.1, 8.2, 1.54] },
-  { at: near(spots.collection, 1.75), az: 14, el: 19, dist: 11.1, shift: 0.12, fit: [7.4, 8.8, 0.46] },
-  { at: near(spots.tactile, 1.4), az: -12, el: 24, dist: 9, shift: 0.2, fit: [6.2, 6.7, 1.39] },
-  { at: near(spots.qa, 1.5), az: 24, el: 21, dist: 11, shift: 0.15, fit: [7.3, 5.8, 1.3] },
-  { at: near(spots.humanoid, 1.85), az: -14, el: 18, dist: 9.4, shift: 0.18, fit: [6.7, 8.2, 1.28] },
+  { at: near(spots.hero, 1.68), az: -30, el: 24, dist: 10.4, shift: 0.15, fit: [6.1, 9.3, 0.9] },
+  { at: near(spots.collection, 1.75), az: 14, el: 19, dist: 11.6, shift: 0.1, fit: [8.1, 8.8, 0.46] },
+  { at: near(spots.tactile, 1.2), az: -12, el: 24, dist: 9.8, shift: 0.17, fit: [6.9, 6.9, 1.2] },
+  { at: near(spots.qa, 1.5), az: 24, el: 21, dist: 11.6, shift: 0.13, fit: [7.9, 5.8, 1.3] },
+  { at: near(spots.humanoid, 1.66), az: -14, el: 18, dist: 10, shift: 0.17, fit: [6.7, 8.2, 1.1] },
   { at: near(spots.hero, 1), az: -52, el: 38, dist: 19, shift: 0 },
-  { at: near(spots.privacy, 1.6), az: 10, el: 19, dist: 10.5, shift: 0.18, fit: [8.1, 8.5, 0.43] },
+  { at: near(spots.privacy, 1.6), az: 10, el: 19, dist: 10.9, shift: 0.16, fit: [8.3, 8.5, 0.43] },
   { at: near(spots.hero, 1), az: -10, el: 36, dist: 17, shift: 0 },
 ]
 

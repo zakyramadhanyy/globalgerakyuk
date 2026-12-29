@@ -29,6 +29,7 @@ export default function World({ media }: { media: Record<DeviceId, string> }) {
   return (
     <Canvas
       dpr={[1, MAX_DPR]}
+      resize={{ scroll: false }}
       camera={{ fov: 24, near: 0.5, far: 90, position: [-20, 5, 19] }}
       gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }}
       shadows={{ type: VSMShadowMap }}

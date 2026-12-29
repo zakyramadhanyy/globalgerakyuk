@@ -3,8 +3,10 @@
 /* Side-by-side layout. Matches the camera's landscape framing. */
 @custom-variant short (@media (max-height: 500px));
 @custom-variant wide (@media (min-width: 640px) and (min-aspect-ratio: 1/1));
-/* Phones held upright: navigation sits in a bar along the bottom. */
-@custom-variant bar (@media (max-width: 767px) and (min-height: 501px));
+/* Side-by-side with room for the list of sections down the right edge. */
+@custom-variant rail (@media (min-width: 640px) and (min-aspect-ratio: 1/1) and (min-height: 501px));
+/* Phones and tablets held upright: navigation sits in a bar along the bottom. */
+@custom-variant bar (@media (min-height: 501px) and ((max-width: 639.98px) or (max-aspect-ratio: 9999/10000)));
 
 /* Colours come from the Gerak Yuk logo: #0f5c2e, #2db84b, #f03a2e. */
 :root {
@@ -45,11 +47,21 @@
 
 html { background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
 body { font-family: var(--font-sans); }
-.locked { position: fixed; inset: 0; overflow: clip; overscroll-behavior: none; touch-action: pinch-zoom; }
+.stage { position: fixed; inset: 0; overflow: clip; touch-action: pan-y pinch-zoom; }
+
+/* The empty page behind the stage gives the browser something to scroll. */
+.track > div { height: 130vh; }
+html:has(.track) { scrollbar-width: none; overscroll-behavior: none; }
+html:has(.track)::-webkit-scrollbar { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  html:has(.track):not(.travelling) { scroll-snap-type: y mandatory; }
+  .track > div { height: 100lvh; scroll-snap-align: start; scroll-snap-stop: always; }
+}
 ::selection { background: #2db84b; color: #04180a; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
 .t-title { font-size: clamp(1.75rem, 1.15rem + 1.6vw, 3rem); line-height: 1.08; letter-spacing: -0.028em; font-weight: 500; text-wrap: balance; }
+.t-hero { font-size: clamp(2rem, 1.1rem + 3vw, 4.75rem); line-height: 1.02; letter-spacing: -0.035em; }
 .t-body { font-size: clamp(1rem, 0.94rem + 0.28vw, 1.1875rem); line-height: 1.5; font-weight: 400; text-wrap: pretty; }
 .t-small { font-size: 0.875rem; line-height: 1.4; font-weight: 400; }
 
@@ -71,6 +83,10 @@ body { font-family: var(--font-sans); }
 /* Runs for one loop of the footage (public/clips), then the next view takes over. */
 .view-timer { position: absolute; inset: auto 0 0; height: 3px; background: currentColor; opacity: 0.7; transform-origin: left; animation: view-timer 5.4s linear both; }
 @keyframes view-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.cue { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.25rem 1.1rem 0.25rem 0.3rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s; }
+.cue:not(:has(> .rounded-full)) { padding-left: 1.1rem; }
+@media (hover: hover) { .cue:hover { border-color: var(--primary); } }
 
 .icon-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.75rem; cursor: pointer; }
 

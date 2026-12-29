@@ -3,7 +3,7 @@ import {
 } from 'three'
 import { BODY_BONES, FINGERS } from './rig.mjs'
 
-/** Reads the layout written by scripts/bake-models.mjs. */
+/** Reads the layout written by scripts/bake-hand.mjs. */
 export function parseModel(buf: ArrayBuffer) {
   const [nv, ni] = new Uint32Array(buf, 0, 2)
   let o = 8

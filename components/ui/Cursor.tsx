@@ -1,25 +1,28 @@
 'use client'
-import { motion, useMotionValue, useSpring } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useRef } from 'react'
+import { gsap, useGSAP } from '@/lib/gsap'
 import { useStill } from './useStill'
 
 export function Cursor() {
   const still = useStill()
-  const [on, setOn] = useState(false)
-  const [hot, setHot] = useState(false)
-  const x = useMotionValue(-100), y = useMotionValue(-100)
-  const sx = useSpring(x, { stiffness: 320, damping: 30 }), sy = useSpring(y, { stiffness: 320, damping: 30 })
-  useEffect(() => {
+  const box = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), dot = useRef<HTMLDivElement>(null)
+  useGSAP(() => {
     if (still || !matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    const rx = gsap.quickTo(ring.current, 'x', { duration: 0.35, ease: 'power3' }), ry = gsap.quickTo(ring.current, 'y', { duration: 0.35, ease: 'power3' })
+    const place = gsap.quickSetter(dot.current, 'css') as (v: object) => void
+    const grow = gsap.to(ring.current!.firstElementChild, { scale: 1.45, backgroundColor: 'rgba(45,184,75,.2)', duration: 0.3, ease: 'power2.out', paused: true })
+    let seen = false
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
-      if (x.get() === -100) { sx.jump(e.clientX); sy.jump(e.clientY) }
-      x.set(e.clientX); y.set(e.clientY)
-      setOn(true)
+      if (seen) { rx(e.clientX); ry(e.clientY) } else { rx(e.clientX, e.clientX); ry(e.clientY, e.clientY) }
+      seen = true
+      place({ x: e.clientX, y: e.clientY })
+      box.current!.style.opacity = '1'
       document.documentElement.classList.add('has-cursor')
-      setHot(!!(e.target as Element).closest?.('button, a, input'))
+      if ((e.target as Element).closest?.('button, a, input')) grow.play()
+      else grow.reverse()
     }
-    const leave = () => setOn(false)
+    const leave = () => { box.current!.style.opacity = '0' }
     window.addEventListener('pointermove', move)
     document.documentElement.addEventListener('pointerleave', leave)
     return () => {
@@ -27,14 +30,12 @@ export function Cursor() {
       document.documentElement.removeEventListener('pointerleave', leave)
       document.documentElement.classList.remove('has-cursor')
     }
-  }, [still, x, y, sx, sy])
+  }, { dependencies: [still], revertOnUpdate: true })
   if (still) return null
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-50" style={{ opacity: on ? 1 : 0 }}>
-      <motion.div className="absolute" style={{ x: sx, y: sy }}>
-        <motion.div className="-ml-5 -mt-5 size-10 rounded-full border border-ink/70" animate={{ scale: hot ? 1.45 : 1, backgroundColor: hot ? 'rgba(45,184,75,.2)' : 'rgba(45,184,75,0)' }} />
-      </motion.div>
-      <motion.div className="absolute" style={{ x, y }}><div className="-ml-[3px] -mt-[3px] size-1.5 rounded-full bg-ink" /></motion.div>
+    <div ref={box} aria-hidden className="pointer-events-none fixed inset-0 z-50" style={{ opacity: 0 }}>
+      <div ref={ring} className="absolute"><div className="-ml-5 -mt-5 size-10 rounded-full border border-ink/70" style={{ backgroundColor: 'rgba(45,184,75,0)' }} /></div>
+      <div ref={dot} className="absolute"><div className="-ml-[3px] -mt-[3px] size-1.5 rounded-full bg-ink" /></div>
     </div>
   )
 }

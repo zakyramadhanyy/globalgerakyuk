@@ -1,6 +1,7 @@
-// Turns a Microsoft Rocketbox avatar into light files for the web: `node scripts/bake-human.mjs <folder with the .fbx and .tga files>`.
+// Turns a Microsoft Rocketbox avatar into light files for the web: `node scripts/bake-human.mjs <folder with the .fbx and .tga files> [name]`.
+// Without a name it writes the main person. With one, a smaller version for the background goes to public/human/<name> and lib/human-<name>.json.
 // human.bin: u32 vertexCount, u32 indexCount * 3 (body, head, hair), f32 position*3, f32 uv*2, i16 normal*4, u8 skinIndex*4, u8 skinWeight*4, u16 index.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 
@@ -10,8 +11,10 @@ globalThis.document = { createElementNS: () => ({ addEventListener() {}, removeE
 const { Matrix3, Vector3 } = await import('three')
 const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js')
 
-const src = process.argv[2]
-const file = readFileSync(join(src, 'Male_Adult_01_facial.fbx'))
+const [, , src, name] = process.argv
+const dir = join('public/human', name ?? '')
+const sources = readdirSync(src)
+const file = readFileSync(join(src, sources.find((f) => f.endsWith('_facial.fbx'))))
 const root = new FBXLoader().parse(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '')
 root.updateMatrixWorld(true)
 let mesh
@@ -81,26 +84,27 @@ for (const { start, count, materialIndex } of g.groups) for (let k = start; k < 
   if (t.every((i) => v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld).y < FLOOR * 100)) continue
   tris[part[materialIndex]].push(...t.map(vertex))
 }
-mkdirSync('public/human', { recursive: true })
+mkdirSync(dir, { recursive: true })
 const bytes = (a) => Buffer.from(a.buffer)
-writeFileSync('public/human/human.bin', Buffer.concat([
+writeFileSync(join(dir, 'human.bin'), Buffer.concat([
   new Uint32Array([out.p.length / 3, ...tris.map((t) => t.length)]), new Float32Array(out.p), new Float32Array(out.u), new Int16Array(out.n),
   new Uint8Array(out.i), new Uint8Array(out.w), new Uint16Array(tris.flat()),
 ].map(bytes)))
-writeFileSync('lib/human.json', JSON.stringify(joints.map((j) => ({ ...j, at: j.at.toArray().map((x) => +x.toFixed(4)) }))) + '\n')
+writeFileSync(`lib/human${name ? `-${name}` : ''}.json`, JSON.stringify(joints.map((j) => ({ ...j, at: j.at.toArray().map((x) => +x.toFixed(4)) }))) + '\n')
 console.log(out.p.length / 3, 'vertices', tris.map((t) => t.length / 3), 'triangles', joints.length, 'joints')
 
 /* ---------- textures ---------- */
-const tga = (name) => {
-  const b = readFileSync(join(src, `m002_${name}.tga`)), width = b.readUInt16LE(12), height = b.readUInt16LE(14), channels = b[16] / 8
+const find = (kind) => sources.find((f) => f.endsWith(`_${kind}.tga`))
+const tga = (kind) => {
+  const b = readFileSync(join(src, find(kind))), width = b.readUInt16LE(12), height = b.readUInt16LE(14), channels = b[16] / 8
   const px = Buffer.from(b.subarray(18 + b[0], 18 + b[0] + width * height * channels))
   for (let i = 0; i < px.length; i += channels) [px[i], px[i + 2]] = [px[i + 2], px[i]]
   const im = sharp(px, { raw: { width, height, channels } })
   return b[17] & 32 ? im : im.flip()
 }
-const save = async (from, to, size, quality) => console.log(to, Math.round((await tga(from).resize(size).webp({ quality, alphaQuality: 90 }).toFile(`public/human/${to}.webp`)).size / 1024), 'KB')
+const save = async (from, to, size, quality) => console.log(to, Math.round((await tga(from).resize(name ? size / 2 : size).webp({ quality, alphaQuality: 90 }).toFile(join(dir, `${to}.webp`))).size / 1024), 'KB')
 await Promise.all([
-  save('body_color', 'body', 2048, 82), save('head_color', 'head', 2048, 84), save('opacity_color', 'hair', 1024, 85),
+  save('body_color', 'body', 2048, 82), save('head_color', 'head', 2048, 84), find('opacity_color') && save('opacity_color', 'hair', 1024, 85),
   save('body_normal', 'body-normal', 1024, 88), save('head_normal', 'head-normal', 1024, 90),
   save('body_specular', 'body-gloss', 512, 80), save('head_specular', 'head-gloss', 1024, 80),
 ])

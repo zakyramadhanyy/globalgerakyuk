@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { clips, type DeviceId, type Lang } from './content'
-import { COUNT, heading, travel } from './scroll'
+import { COUNT, heading, pilot } from './scroll'
 
 export type Theme = 'light' | 'dark'
 export type Verdict = 'accept' | 'reject'
@@ -45,7 +45,7 @@ export const useStore = create<State>((set, get) => ({
     set({ theme })
   },
   go: (i) => {
-    if (i !== heading() && i >= 0 && i < COUNT) travel(i)
+    if (i !== heading() && i >= 0 && i < COUNT) pilot.go(i)
   },
   step: (dir) => {
     const at = heading()

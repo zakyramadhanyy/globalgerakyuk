@@ -1,70 +1,50 @@
 'use client'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
-import { Color, InstancedMesh, Object3D } from 'three'
+import { useMemo } from 'react'
 import { spots } from '@/lib/stations'
 import { reducedMotion } from '@/lib/store'
-import { clay } from './materials'
+import { useHuman } from './Human'
 import { isLive, Pedestal } from './parts'
-import { usePerson } from './Person'
 
-const o = new Object3D(), c = new Color()
-const CELL = 0.05
+type Human = ReturnType<typeof useHuman>
 
-/** Solid mosaic that replaces a bystander's face. */
-function Mask({ seed }: { seed: number }) {
-  const ref = useRef<InstancedMesh>(null)
-  const cells = useMemo(() => {
-    const out: number[][] = []
-    for (let x = -3; x <= 3; x++) for (let y = -3; y <= 4; y++) for (let z = -3; z <= 3; z++) {
-      const r = (x / 2.75) ** 2 + ((y - 0.3) / 3.6) ** 2 + (z / 2.95) ** 2
-      if (r < 1.02 && r > 0.35) out.push([x, y, z])
-    }
-    return out
-  }, [])
-  const last = useRef(-1)
-  useFrame(({ clock }) => {
-    const m = ref.current
-    if (!m || (!isLive(6) && last.current >= 0)) return
-    const step = reducedMotion() ? 0 : Math.floor(clock.elapsedTime * 2.5)
-    if (step === last.current) return
-    last.current = step
-    cells.forEach(([x, y, z], i) => {
-      const n = Math.abs(Math.sin(i * 12.9898 + seed * 7 + step * 0.9) * 43758.5453) % 1
-      o.position.set(x * CELL, 1.69 + y * CELL, z * CELL)
-      o.scale.setScalar(0.96)
-      o.updateMatrix()
-      m.setMatrixAt(i, o.matrix)
-      m.setColorAt(i, c.set(['#8fae9a', '#b9ccbf', '#d9e4dc', '#4f8564', '#0f5c2e'][Math.floor(n * 5)]))
-    })
-    m.instanceMatrix.needsUpdate = true
-    if (m.instanceColor) m.instanceColor.needsUpdate = true
-  })
-  return (
-    <instancedMesh ref={ref} args={[undefined, undefined, cells.length]} castShadow frustumCulled={false}>
-      <boxGeometry args={[CELL, CELL, CELL]} />
-      <meshStandardMaterial roughness={0.6} />
-    </instancedMesh>
-  )
+/** Both arms hang loosely, with the elbows a little bent. */
+function relax({ rig }: Human, bend: number) {
+  for (const side of [0, 1] as const) {
+    const out = side ? 1 : -1
+    rig.arm(side, [out * 0.2, -1, -0.04], [out * 0.08, -1, bend], [-out, 0, 0.1])
+    rig.hand(side, { curl: [0.25, 0.3, 0.36, 0.4, 0.44], spread: 0.1 })
+  }
 }
 
 export function Privacy() {
-  const a = usePerson(clay)
-  const b = usePerson(clay)
-  const centre = usePerson(clay)
+  const centre = useHuman({})
+  const woman = useHuman({ who: 'woman' })
+  const man = useHuman({ who: 'man' })
   const portrait = useThree((s) => s.size.width < s.size.height)
+  useMemo(() => [centre, woman, man].forEach((p, i) => relax(p, [0.3, 0.34, 0.24][i])), [centre, woman, man])
+
+  // Everyone stands still but alive: slow glances and the odd blink.
+  useFrame(({ clock }) => {
+    if (!isLive(6)) return
+    const t = reducedMotion() ? 2 : clock.elapsedTime
+    ;[centre, woman, man].forEach((p, i) => p.rig.blink(t + i * 1.4))
+    centre.rig.look(0.03 + Math.sin(t * 0.5) * 0.03, Math.sin(t * 0.31) * 0.12)
+    woman.rig.look(0.02 + Math.sin(t * 0.43 + 1) * 0.03, Math.sin(t * 0.27 + 2) * 0.16)
+    man.rig.look(0.02 + Math.sin(t * 0.39 + 4) * 0.03, Math.sin(t * 0.33 + 5) * 0.16)
+  })
+
   return (
     <group position={spots.privacy} rotation-y={0.12}>
       <Pedestal r={1.05} h={0.4} />
-      <group scale={2.3} position-y={-1.3}>
+      <group scale={2.3} position-y={-1.13}>
         <primitive object={centre.mesh} />
       </group>
-      {([[-1.75, -1.5, 0.3, a, 1], [1.8, -1.7, -0.3, b, 2]] as const).map(([x, z, turn, p, seed]) => (
-        <group key={seed} position={portrait ? [x * 0.62, 0, z * 1.7] : [x, 0, z]} rotation-y={turn}>
+      {([[-1.75, -1.5, 0.3, woman], [1.66, -1.7, -0.3, man]] as const).map(([x, z, turn, p]) => (
+        <group key={x} position={portrait ? [x * 0.62, 0, z * 1.7] : [x, 0, z]} rotation-y={turn}>
           <Pedestal r={0.85} h={0.24} />
-          <group scale={2.05} position-y={-1.28}>
+          <group scale={2.05} position-y={-1.11}>
             <primitive object={p.mesh} />
-            <Mask seed={seed} />
           </group>
         </group>
       ))}

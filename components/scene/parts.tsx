@@ -1,23 +1,11 @@
 'use client'
-import { useLoader } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { useMemo, type ReactNode } from 'react'
-import { FileLoader, LatheGeometry, Vector2, type BufferGeometry } from 'three'
-import { parseModel } from '@/lib/figure'
+import { LatheGeometry, Vector2 } from 'three'
 import { COUNT, scroll } from '@/lib/scroll'
 import { useStore } from '@/lib/store'
 import { ring } from './line'
 import { shared } from './materials'
-
-const cache = new WeakMap<object, BufferGeometry>()
-export function useModel(name: 'hand' | 'body') {
-  const buf = useLoader(FileLoader, `/models/${name}.bin`, (l) => l.setResponseType('arraybuffer')) as ArrayBuffer
-  return useMemo(() => {
-    let g = cache.get(buf)
-    if (!g) cache.set(buf, (g = parseModel(buf)))
-    return g
-  }, [buf])
-}
 
 /** True while a section is on screen or coming into view, so idle stations cost nothing. */
 export const isLive = (...sections: number[]) => {

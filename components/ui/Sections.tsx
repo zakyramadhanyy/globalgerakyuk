@@ -1,8 +1,9 @@
 'use client'
-import { animate } from 'motion/react'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { clips, devices, path, results, sections, site } from '@/lib/content'
+import { gsap, useGSAP } from '@/lib/gsap'
+import { reveals } from '@/lib/scroll'
 import { useStore } from '@/lib/store'
 import { useCopy, useLang } from './Language'
 import { Magnetic } from './Magnetic'
@@ -105,8 +106,9 @@ function Count({ to, suffix = '', show }: { to: number; suffix?: string; show: b
   useEffect(() => {
     if (!show) return
     if (still) { setN(to); return }
-    const a = animate(0, to, { duration: 1.8, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => setN(Math.round(v)) })
-    return () => a.stop()
+    const at = { v: 0 }
+    const a = gsap.to(at, { v: to, duration: 1.8, ease: 'power3.out', onUpdate: () => setN(Math.round(at.v)) })
+    return () => { a.kill() }
   }, [show, to, still])
   return <>{n.toLocaleString('en')}{suffix}</>
 }
@@ -115,8 +117,8 @@ function Results({ show }: { show: boolean }) {
   const t = useCopy()
   return (
     <dl className="mt-7 grid w-full gap-5 sm:mt-10 sm:grid-cols-3 sm:gap-6">
-      {results.map((r, i) => (
-        <div key={r.id} className="flex flex-col-reverse items-center gap-1 transition sm:gap-3 duration-700" style={{ opacity: show ? 1 : 0, transform: show ? 'none' : 'translateY(24px)', transitionDelay: show ? `${0.5 + i * 0.15}s` : '0s' }}>
+      {results.map((r) => (
+        <div key={r.id} data-item className="flex flex-col-reverse items-center gap-1 sm:gap-3">
           <dt className="t-body">{t.results[r.id]}</dt>
           <dd className="grid h-14 place-items-center sm:h-16 text-5xl font-medium tracking-tight tabular-nums lg:text-6xl">
             {r.value === null ? <span className="pending tracking-normal">{t.pending}</span> : <Count to={r.value} suffix={r.suffix} show={show} />}
@@ -167,15 +169,35 @@ export function Sections() {
   const t = useCopy()
   const active = useStore((s) => s.section)
   const entered = useStore((s) => s.entered)
+  const main = useRef<HTMLElement>(null)
+  const still = useStill()
+
+  // Each section's copy follows the scroll: words, then the rest, rise in one by one and leave upwards the same way.
+  useGSAP(() => {
+    reveals.length = 0
+    if (still) return
+    main.current!.querySelectorAll('[data-copy]').forEach((section, i) => {
+      const block = section.firstElementChild!
+      const words = block.querySelectorAll('[data-word]')
+      const items = block.querySelectorAll('[data-item]')
+      const rest = [...block.children].slice(1).flatMap((c) => (c.querySelector('[data-item]') ? [...items] : [c]))
+      reveals[i] = gsap.timeline({ paused: true })
+        .fromTo(words, { yPercent: 70, rotate: 3, opacity: 0 }, { yPercent: 0, rotate: 0, opacity: 1, duration: 0.45, ease: 'power3.out', stagger: { amount: 0.3 } }, 0)
+        .fromTo(rest, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: { amount: 0.2 } }, 0.3)
+        .to([...words, ...rest], { y: -48, opacity: 0, duration: 0.6, ease: 'power2.in', stagger: { amount: 0.4 } }, 1)
+        .time(1)
+    })
+  }, { scope: main, dependencies: [t, still], revertOnUpdate: true })
+
   return (
-    <main className="pointer-events-none absolute inset-0 z-20">
+    <main ref={main} className="pointer-events-none absolute inset-0 z-20">
       {sections.map((id, i) => {
         const s = t.sections[id]
         const show = entered && i === active
         const centred = i === 5 || i === 7
         const extra: Record<number, ReactNode> = {
           1: <Devices />, 2: <Grip />, 3: <Review />, 4: <Compare />, 5: <Results show={show} />,
-          6: <ul className="t-body mx-auto mt-5 w-fit space-y-2 text-left wide:mx-0">{t.privacyPoints.map((p) => <li key={p} className="flex items-center gap-3"><span className="size-1.5 shrink-0 rounded-full bg-go" aria-hidden />{p}</li>)}</ul>,
+          6: <ul className="t-body mx-auto mt-5 w-fit space-y-2 text-left wide:mx-0">{t.privacyPoints.map((p) => <li key={p} data-item className="flex items-center gap-3"><span className="size-1.5 shrink-0 rounded-full bg-go" aria-hidden />{p}</li>)}</ul>,
           7: <Contact />,
         }
         const Title = i ? 'h2' : 'h1'
@@ -185,13 +207,13 @@ export function Sections() {
             aria-label={s.nav}
             inert={!show}
             data-copy={i}
-            className={`absolute inset-0 flex px-5 sm:px-8 ${centred ? 'items-center justify-center text-center bar:pb-20' : i ? 'items-end justify-center pb-8 text-center bar:pb-20 wide:items-center wide:justify-start wide:pb-0 wide:text-left' : 'items-end justify-center pb-10 text-center bar:pb-24 wide:justify-start wide:pb-[min(200px,40vh)] wide:text-left'}`}
-            // Opacity and position follow the scroll; useNavigation writes them.
+            className={`absolute inset-0 flex px-5 sm:px-8 ${centred ? 'items-center justify-center text-center bar:pb-20' : i ? 'items-end justify-center pb-8 text-center bar:pb-24 wide:items-center wide:justify-start wide:pb-0 wide:text-left' : 'items-end justify-center pb-10 text-center bar:pb-[9.75rem] wide:justify-start wide:pb-32 wide:text-left short:pb-24!'}`}
+            // Opacity follows the scroll; useNavigation writes it.
             style={{ opacity: 0 }}
           >
-            <div className={`${i === 7 ? 'panel w-full max-w-[21rem] rounded-3xl px-5 py-8 sm:w-auto sm:py-10 sm:max-w-none sm:px-14' : i === 5 ? 'w-full max-w-4xl short:px-12' : 'clear max-w-[min(30rem,100%)] wide:max-w-[min(30rem,36vw)]'} ${show ? 'pointer-events-auto' : ''}`}>
-              <Title className="t-title"><Words text={s.title} show={show} delay={0.05} /></Title>
-              {s.body && <p className="t-body mt-4 text-muted"><Words text={s.body} show={show} delay={0.2} /></p>}
+            <div className={`${i === 7 ? 'panel w-full max-w-[21rem] rounded-3xl px-5 py-8 sm:w-auto sm:py-10 sm:max-w-none sm:px-14' : i === 5 ? 'w-full max-w-4xl short:px-12' : `clear max-w-[min(30rem,100%)] ${i ? 'wide:max-w-[min(30rem,34vw)]' : 'wide:max-w-[min(44rem,40vw)]'}`} ${show ? 'pointer-events-auto' : ''}`}>
+              <Title className={i ? 't-title' : 't-title t-hero'}><Words text={s.title} /></Title>
+              {s.body && <p className="t-body mt-4 text-muted">{s.body}</p>}
               {extra[i]}
             </div>
             {i === 7 && <div className={show ? 'pointer-events-auto' : ''}><Footer /></div>}
