@@ -7,9 +7,9 @@ export const path = (lang: Lang, page: '' | 'privacy' | 'terms' = '') => `${lang
 
 export const site = {
   brand: 'Gerak Yuk',
-  // Contact details as published on partner.gerakyuk.com.
-  email: 'team@gerakyuk.com' as string | null,
-  whatsapp: 'https://wa.me/6281281880000',
+  // Email and WhatsApp as given by the team on 2026-12-30.
+  email: 'inquiry@thedataverge.com' as string | null,
+  whatsapp: 'https://wa.me/62811859575',
   partner: 'https://partner.gerakyuk.com/',
   social: [
     { label: 'Instagram', href: 'https://www.instagram.com/heygerakyuk/' },
@@ -85,7 +85,7 @@ const en = {
   results: { hours: 'Hours recorded', people: 'Contributors', pass: 'QA pass rate' },
   privacyPoints: ['Contributors are 18 or older', 'Other people’s faces are masked', 'Videos can be downloaded and deleted'],
   contact: 'Contact',
-  meet: 'Meet the team',
+  meet: 'Email us',
   business: 'Run a business? ',
   partner: 'Become a partner',
   privacy: 'Privacy',
